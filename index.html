@@ -175,7 +175,7 @@ td.filled.done{background:#d9efdb; color:#1b5e20}
 .log-act.新增, .log-act.貼上{color:#17623b; font-weight:bold}
 .log-act.刪除{color:#b3261e; font-weight:bold}
 .log-act.取消{color:#b26a00; font-weight:bold}
-.log-act.修改, .log-act.復原, .log-act.移動, .log-act.匯入, .log-act.設定, .log-act.還原, .log-act.建立帳號, .log-act.權限{color:#1a56a8; font-weight:bold}
+.log-act.修改, .log-act.復原, .log-act.移動, .log-act.匯入, .log-act.設定, .log-act.還原, .log-act.建立帳號, .log-act.權限, .log-act.固定班表{color:#1a56a8; font-weight:bold}
 /* 唯讀帳號：編輯視窗只能看、不能改；設定視窗只留個人設定與檢視功能 */
 #ro-hint{margin:-4px 0 10px; padding:6px 10px; background:#fff3cd; color:#7a5200; border-radius:6px; font-size:12.5px}
 #caseModal.ro #f-save, #caseModal.ro #f-delete, #caseModal.ro #f-cancelCase,
@@ -197,6 +197,21 @@ body.ro td.empty, body.ro td.leadcell{cursor:default}
 .roles-table select{padding:4px 6px; border:1px solid #bbb; border-radius:6px; font-family:inherit; font-size:13px}
 .roles-table td.role-viewer{color:#7a5200}
 .roles-table td.role-admin{color:#1a56a8; font-weight:bold}
+#roles-list{overflow-x:auto}
+.roles-table .le-chk{display:inline-flex; align-items:center; gap:4px; white-space:nowrap; cursor:pointer}
+.roles-table input.le-sel{width:16px; height:16px; margin:0}
+/* 固定負責醫師班表（設定 → 🩺） */
+.dfl-dialog{max-width:640px}
+.dfl-wrap{overflow-x:auto}
+.dfl-table{border-collapse:collapse; width:100%; font-size:13px}
+.dfl-table th, .dfl-table td{border-bottom:1px solid #eee; padding:4px 5px; text-align:left; vertical-align:middle}
+.dfl-table thead th{background:#f5f5f5; line-height:1.3; white-space:nowrap}
+.dfl-table th.dfl-day{font-size:15px; text-align:center; width:30px; border-right:1px solid #eee}
+.dfl-table td.dfl-sess{color:#666; white-space:nowrap; width:36px}
+.dfl-table tr.dfl-pm td, .dfl-table tr.dfl-pm th{border-bottom:2px solid #ddd}
+.dfl-table input{width:100%; min-width:120px; box-sizing:border-box; padding:4px 6px; border:1px solid #bbb; border-radius:6px; font-family:inherit; font-size:13px}
+.dfl-table input.dfl-changed{background:#e8f0fe; border-color:#1a56a8}
+#dfl-info{color:#888; font-size:12px; margin-top:8px}
 #audit-info{margin-top:10px; color:#777; font-size:12px; display:flex; align-items:center; gap:10px; flex-wrap:wrap}
 #audit-info.hidden{display:none}
 #op-edit-times{
@@ -462,6 +477,16 @@ body.modal-open .overlay, body.modal-open .dialog{touch-action:auto}
   .roles-dialog{max-width:94vw}
   .roles-table{font-size:12.5px}
   .roles-table select{font-size:16px}   /* 同上：防 iOS 點選單時放大 */
+  .dfl-dialog{max-width:94vw}
+  .dfl-table input{font-size:16px; min-width:110px}   /* 固定班表欄位：16px 防 iOS 點欄位時放大 */
+  /* 固定班表左右滑動時，「星期」與「上午／下午」兩欄固定在左邊，才知道正在改哪一格
+     （改用分離邊框，固定欄右側的分隔線才會跟著固定；星期欄寬鎖 30px，兩欄之間才不會露縫） */
+  .dfl-table{border-collapse:separate; border-spacing:0}
+  .dfl-table th.dfl-day, .dfl-table td.dfl-sess, .dfl-table thead th:nth-child(-n+2){position:sticky; z-index:2; background:#fff}
+  .dfl-table thead th:nth-child(-n+2){background:#f5f5f5}
+  .dfl-table th.dfl-day, .dfl-table thead th:first-child{left:0; min-width:30px; max-width:30px}
+  .dfl-table td.dfl-sess, .dfl-table thead th:nth-child(2){left:30px}
+  .dfl-table td.dfl-sess, .dfl-table thead th:nth-child(2){border-right:2px solid #ccc}
 }
 
 @media print{
@@ -570,6 +595,7 @@ body.modal-open .overlay, body.modal-open .dialog{touch-action:auto}
       <button id="cloud-backupdir" class="hidden">設定每日備份資料夾…</button>
       <button id="cloud-log" class="hidden">📋 異動紀錄</button>
       <button id="cloud-roles" class="hidden">👥 帳號權限</button>
+      <button id="cloud-defleads" class="hidden">🩺 固定負責醫師班表</button>
       <button id="cloud-pw" class="hidden">個人設定（姓名／密碼）</button>
       <button id="cloud-logout" class="hidden">登出帳號</button>
       <button id="cloud-leave" class="hidden">清除此裝置的金鑰</button>
@@ -749,10 +775,26 @@ body.modal-open .overlay, body.modal-open .dialog{touch-action:auto}
       <b>可編輯</b>：一般團隊成員，可新增／修改／移動／取消排程。<br>
       <b>唯讀</b>：只能看排程、異動紀錄與右鍵複製；不能新增／修改／移動／取消排程，也不能改負責醫師與待排手術（適合病房、心超室的公用檢視帳號）。<br>
       <b>管理者</b>：可編輯排程，並可在此設定其他人的權限。<br>
+      <b>固定班表</b>：勾選「可修改」的帳號，可在「⚙ 設定 → 🩺 固定負責醫師班表」修改每週固定的時段負責醫師（唯讀帳號勾選也無效）。<br>
       帳號需登入過一次才會出現在清單；改完立即生效（對方畫面會即時變成唯讀）。
     </p>
     <div id="roles-list"></div>
     <div class="dialog-actions"><span class="spacer"></span><button id="roles-close">關閉</button></div>
+  </div>
+</div>
+
+<!-- 固定負責醫師班表：每週固定的時段負責醫師，只有被授權的帳號可修改（設定 → 🩺） -->
+<div class="overlay hidden" id="defLeadsModal">
+  <div class="dialog dfl-dialog">
+    <h2>固定負責醫師班表</h2>
+    <p class="lg-hint">排程表上每個時段預設顯示的負責醫師（週一～週五、上午／下午）。儲存後所有人的排程表會立即更新；某一天另行指定的負責醫師不受影響。欄位留白＝該時段不顯示固定負責醫師。</p>
+    <div class="dfl-wrap" id="dfl-grid"></div>
+    <div id="dfl-info"></div>
+    <div class="dialog-actions">
+      <span class="spacer"></span>
+      <button id="dfl-cancel">取消</button>
+      <button id="dfl-save" class="primary">儲存</button>
+    </div>
   </div>
 </div>
 
@@ -1473,6 +1515,7 @@ function openSettings(){
     $('#cloud-backupdir').classList.toggle('hidden', !isCloud);
     $('#cloud-log').classList.toggle('hidden', !isCloud);
     $('#cloud-roles').classList.toggle('hidden', !(isCloud && isAdmin()));   /* 只有管理者看得到 */
+    $('#cloud-defleads').classList.toggle('hidden', !(isCloud && canEditDefaultLeads()));   /* 只有被授權的帳號看得到 */
     $('#cloud-pw').classList.toggle('hidden', !(isCloud && currentUser));
     $('#cloud-logout').classList.toggle('hidden', !(isCloud && currentUser));
     $('#cloud-leave').classList.toggle('hidden', !isCloud);
@@ -2030,6 +2073,7 @@ async function connectCloud(key, opts){
   }
   if(cloud && cloud.unsubs) cloud.unsubs.forEach(u => { try{ u(); }catch(e){} });
   cloud = {fsM, db, key, unsubs: []};
+  leadDefaultsCloud = null; leadDefaultsMeta = null;   /* 換團隊時不沿用上一個團隊的固定班表 */
   mode = 'cloud';
   try{ localStorage.setItem('cathlab-teamkey', key); }catch(e){}
   /* 監聽設定（選單、導管室名稱、週末顯示） */
@@ -2065,6 +2109,13 @@ async function connectCloud(key, opts){
     leads = m;
     if(!settingsOpen()) render();
   }, e => { /* 讀取失敗不影響主排程 */ }));
+  /* 監聽固定負責醫師班表（設定裡改過的格子） */
+  cloud.unsubs.push(fsM.onSnapshot(fsM.doc(db, 'teams', key, 'meta', 'defaultLeads'), s => {
+    const v = s.exists() ? (s.data() || {}) : null;
+    leadDefaultsCloud = v ? normLeadDefaults(v.leads) : null;
+    leadDefaultsMeta = v ? {by: v.updatedBy || '', byName: v.updatedByName || '', at: v.updatedAt || ''} : null;
+    if(!settingsOpen()) render();
+  }, e => { /* 讀取失敗時沿用內建班表 */ }));
   /* 監聽待排手術（尚未決定日期的刀） */
   cloud.unsubs.push(fsM.onSnapshot(fsM.collection(db, 'teams', key, 'pending'), s => {
     const arr = [];
@@ -2170,6 +2221,12 @@ async function attemptDailyBackup(force){
 /* ================= 時段負責醫師（週一～週五，上午／下午各一位） ================= */
 let leads = Object.create(null);   /* id → 醫師姓名（單日覆寫，優先於固定班表） */
 let leadEditing = null;
+/* 固定班表可在「設定 → 🩺 固定負責醫師班表」修改（只有 users/{EMPID}.canEditDefaultLeads 的帳號）：
+   改過的格子存在雲端 meta/defaultLeads.leads（結構同下方 DEFAULT_LEADS），沒改過的格子沿用內建值 */
+const LEAD_TABLES = ['hc_0', 'hc_1', 'bm_0'];
+const LEAD_MAXLEN = 40;
+let leadDefaultsCloud = null;   /* 雲端上改過的格子（已清理）；null＝全部沿用內建 */
+let leadDefaultsMeta = null;    /* 最後修改者 {by, byName, at} */
 
 /* 固定班表：院區_導管室 → 星期(1=一…5=五) → 上午/下午 */
 const DEFAULT_LEADS = {
@@ -2197,10 +2254,39 @@ const DEFAULT_LEADS = {
 };
 
 function leadId(date, siteKey, room, sess){ return (siteKey || 'hc') + '_' + date + '_' + room + '_' + sess; }
-function leadDefault(date, siteKey, room, sess){
-  const dow = new Date(date + 'T00:00:00').getDay();
-  const tbl = DEFAULT_LEADS[(siteKey || 'hc') + '_' + room];
+/* 清理雲端讀回的固定班表：只收 3 間室、週一～五、上午／下午的字串 */
+function normLeadDefaults(raw){
+  const out = {};
+  if(!raw || typeof raw !== 'object') return out;
+  LEAD_TABLES.forEach(k => {
+    const t = raw[k];
+    if(!t || typeof t !== 'object') return;
+    for(let d = 1; d <= 5; d++){
+      const day = t[d];
+      if(!day || typeof day !== 'object') continue;
+      ['am', 'pm'].forEach(sess => {
+        if(typeof day[sess] !== 'string') return;
+        const tbl = out[k] = out[k] || {};
+        const cell = tbl[d] = tbl[d] || {};
+        cell[sess] = day[sess].trim().slice(0, LEAD_MAXLEN);
+      });
+    }
+  });
+  return out;
+}
+/* 從某份（已清理的）雲端班表取某格的值；雲端沒有這格就用內建 DEFAULT_LEADS */
+function leadValueIn(src, k, dow, sess){
+  const c = src && src[k] && src[k][dow];
+  if(c && typeof c[sess] === 'string') return c[sess];
+  const tbl = DEFAULT_LEADS[k];
   return (tbl && tbl[dow] && tbl[dow][sess]) || '';
+}
+/* 某間室某星期某時段的固定負責醫師：雲端有這格（含留白）就用雲端的，否則用內建 */
+function leadDefaultOf(siteKey, room, dow, sess){
+  return leadValueIn(leadDefaultsCloud, (siteKey || 'hc') + '_' + room, dow, sess);
+}
+function leadDefault(date, siteKey, room, sess){
+  return leadDefaultOf(siteKey, room, new Date(date + 'T00:00:00').getDay(), sess);
 }
 /* 單日若有另外指定就用指定的，否則顯示固定班表 */
 function leadName(date, siteKey, room, sess){
@@ -2239,8 +2325,12 @@ function saveLead(clear){
   if(isViewer()){ denyEdit(); return; }
   const {date, site: s, room, sess} = leadEditing;
   const id = leadId(date, s, room, sess);
-  const name = clear ? '' : $('#lead-name').value.trim();
+  let name = clear ? '' : $('#lead-name').value.trim();
+  /* 跟固定班表一樣＝不另行指定（否則之後改固定班表時，這一天不會跟著變） */
+  if(name && name === leadDefault(date, s, room, sess)) name = '';
   const had = id in leads, before = leads[id] || '';
+  if(!name && !had){ $('#leadModal').classList.add('hidden'); leadEditing = null; return; }   /* 沒有任何變更 */
+  if(name && had && name === before){ $('#leadModal').classList.add('hidden'); leadEditing = null; return; }
   /* 清除＝移除單日指定（回到固定班表）；輸入空白也視為清除 */
   if(name) leads[id] = name; else delete leads[id];
   const rec = name ? {id, date, site: s, room, sess, name,
@@ -2264,6 +2354,153 @@ $('#lead-cancel').onclick = () => { $('#leadModal').classList.add('hidden'); lea
 $('#leadModal').addEventListener('keydown', e => {
   if(e.key === 'Enter' && !e.isComposing && e.target.tagName === 'INPUT'){ e.preventDefault(); saveLead(false); }
 });
+
+/* ================= 固定負責醫師班表（設定 → 🩺；只有被授權的帳號） ================= */
+let dflLoaded = null;   /* 開啟視窗當下各格的值 {'hc_0|1|am': '…'}；儲存時只寫入有改的格子 */
+const DFL_DAYS = '一二三四五';
+function leadTableLabel(k){
+  const [st, r] = k.split('_');
+  return st === 'bm' ? '生醫 ' + (state.bmRoomName || 'SIEMENS') : '新竹 ' + (state.roomNames[+r] || '');
+}
+function dflCellLabel(c){ return '週' + DFL_DAYS[c.d - 1] + (c.s === 'am' ? '上午' : '下午'); }
+function closeDefLeadsModal(){ $('#defLeadsModal').classList.add('hidden'); dflLoaded = null; }
+function openDefLeadsModal(){
+  if(mode !== 'cloud' || !cloud) return;
+  if(!requireEdit()) return;
+  if(!canEditDefaultLeads()){ toast('只有被授權的帳號可以修改固定負責醫師班表'); return; }
+  refreshDatalists();
+  dflLoaded = {};
+  let h = '<table class="dfl-table"><thead><tr><th></th><th></th>'
+    + LEAD_TABLES.map(k => '<th>' + esc(leadTableLabel(k)).replace(' ', '<br>') + '</th>').join('') + '</tr></thead><tbody>';
+  for(let d = 1; d <= 5; d++){
+    ['am', 'pm'].forEach(sess => {
+      h += '<tr class="dfl-' + sess + '">';
+      if(sess === 'am') h += '<th class="dfl-day" rowspan="2">' + DFL_DAYS[d - 1] + '</th>';
+      h += '<td class="dfl-sess">' + (sess === 'am' ? '上午' : '下午') + '</td>';
+      LEAD_TABLES.forEach(k => {
+        const [st, room] = k.split('_');
+        const v = leadDefaultOf(st, +room, d, sess);
+        dflLoaded[k + '|' + d + '|' + sess] = v;
+        h += `<td><input data-k="${k}" data-d="${d}" data-s="${sess}" value="${esc(v)}" list="dl-physician" maxlength="${LEAD_MAXLEN}"`
+          + ` autocomplete="off" aria-label="${esc(leadTableLabel(k) + ' ' + dflCellLabel({d, s: sess}))}"></td>`;
+      });
+      h += '</tr>';
+    });
+  }
+  $('#dfl-grid').innerHTML = h + '</tbody></table>';
+  const m = leadDefaultsMeta;
+  $('#dfl-info').textContent = (m && (m.byName || m.by))
+    ? '最後修改：' + (m.byName || m.by) + (m.at ? '（' + fmtDT(m.at) + '）' : '')
+    : '目前為系統內建的班表，尚未在此修改過';
+  $('#defLeadsModal').classList.remove('hidden');
+}
+/* 比對開啟時與目前的值，回傳有改的格子 */
+function dflDiff(loaded, current){
+  return Object.keys(current).filter(id => (id in loaded) && current[id] !== loaded[id]).map(id => {
+    const [k, d, sess] = id.split('|');
+    return {k, d: +d, s: sess, before: loaded[id], after: current[id]};
+  });
+}
+function dflReadInputs(){
+  const cur = {};
+  $('#dfl-grid').querySelectorAll('input[data-k]').forEach(inp => {
+    cur[inp.dataset.k + '|' + inp.dataset.d + '|' + inp.dataset.s] = inp.value.trim().slice(0, LEAD_MAXLEN);
+  });
+  return cur;
+}
+function mergeLeadDefaultsLocal(cells){
+  leadDefaultsCloud = leadDefaultsCloud || {};
+  cells.forEach(c => {
+    const t = leadDefaultsCloud[c.k] = leadDefaultsCloud[c.k] || {};
+    const day = t[c.d] = t[c.d] || {};
+    day[c.s] = c.v;
+  });
+}
+/* 交易：在伺服器上確認自己仍可修改、並比對每格現值後才寫入（離線時直接失敗、不排隊）
+   - 存檔：每格伺服器上的現值必須等於開視窗時看到的值；不同代表剛被別人改過 → 全部不寫、提示重新開啟
+   - 復原：只還原伺服器上仍是自己改的值的格子，別人之後改過的不動
+   - 雲端還沒有班表時，第一次寫入完整 30 格，之後一律以雲端為準（內建 DEFAULT_LEADS 只當初始值） */
+async function cloudWriteDefLeads(changes, undo){
+  if(!guardWrite()) throw new Error('唯讀帳號無法修改');
+  const {fsM, db, key} = cloud;
+  const ref = fsM.doc(db, 'teams', key, 'meta', 'defaultLeads');
+  const cid = c => c.k + '|' + c.d + '|' + c.s;
+  let out = null;
+  await fsM.runTransaction(db, async tx => {
+    const me = await tx.get(fsM.doc(db, 'teams', key, 'users', currentUser));
+    const u = me.exists() ? (me.data() || {}) : {};
+    if(roleOf(u) === 'viewer' || u.canEditDefaultLeads !== true) throw new Error('你沒有修改固定負責醫師班表的權限');
+    const cur = await tx.get(ref);
+    const srv = cur.exists() ? normLeadDefaults((cur.data() || {}).leads) : {};
+    const srvVal = c => leadValueIn(srv, c.k, c.d, c.s);
+    let done;
+    if(undo){
+      done = changes.filter(c => srvVal(c) === c.after);
+      if(!done.length) throw new Error('這些格子之後已被其他人改過');
+    }else{
+      const clash = changes.filter(c => srvVal(c) !== c.before);
+      if(clash.length) throw new Error('有 ' + clash.length + ' 格剛被其他人改過（'
+        + clash.map(c => leadTableLabel(c.k) + ' ' + dflCellLabel(c)).join('、') + '），請關閉視窗後重新開啟再修改');
+      done = changes;
+    }
+    const cells = new Map();
+    if(!cur.exists()) LEAD_TABLES.forEach(k => {
+      for(let d = 1; d <= 5; d++) ['am', 'pm'].forEach(sess => { const c = {k, d, s: sess}; c.v = srvVal(c); cells.set(cid(c), c); });
+    });
+    done.forEach(c => cells.set(cid(c), {k: c.k, d: c.d, s: c.s, v: String((undo ? c.before : c.after) || '').slice(0, LEAD_MAXLEN)}));
+    const patch = {};
+    cells.forEach(c => {
+      const t = patch[c.k] = patch[c.k] || {};
+      const day = t[c.d] = t[c.d] || {};
+      day[c.s] = c.v;
+    });
+    tx.set(ref, {leads: patch, updatedBy: currentUser || '', updatedByName: whoLabel() || '', updatedAt: new Date().toISOString()}, {merge: true});
+    out = {done, skipped: changes.length - done.length, cells: [...cells.values()]};
+  });
+  mergeLeadDefaultsLocal(out.cells);
+  return out;
+}
+function logDefLeadChanges(changes, undo){
+  changes.forEach(c => cloudLog('固定班表', {
+    name: dflCellLabel(c) + '：' + ((undo ? c.after : c.before) || '(空白)') + ' → ' + ((undo ? c.before : c.after) || '(空白)') + (undo ? '（復原）' : ''),
+    site: c.k.split('_')[0], room: +c.k.split('_')[1]}));
+}
+/* 套用固定班表的變更：寫入、記異動、可復原 */
+async function applyDefLeadChanges(changes){
+  if(mode !== 'cloud' || !cloud) return false;
+  if(!requireEdit()) return false;
+  if(!canEditDefaultLeads()){ toast('只有被授權的帳號可以修改固定負責醫師班表'); closeDefLeadsModal(); return false; }
+  try{ await cloudWriteDefLeads(changes, false); }
+  catch(err){ alert('儲存失敗：' + err.message); return false; }
+  logDefLeadChanges(changes, false);
+  render();
+  pushUndo('固定負責醫師班表', async () => {
+    if(!canEditDefaultLeads()) return '你已沒有修改固定班表的權限';
+    let r;
+    try{ r = await cloudWriteDefLeads(changes, true); }   /* 伺服器上已被別人改過的格子不動 */
+    catch(err){ return err.message; }
+    logDefLeadChanges(r.done, true);
+    return r.skipped ? {msg: '已復原固定負責醫師班表 ' + r.done.length + ' 格；另 ' + r.skipped + ' 格之後已被其他人改過，未動'} : undefined;
+  });
+  toast('已更新固定負責醫師班表（' + changes.length + ' 格），所有人的排程表會立即更新',
+    undoToastAction(undoStack[undoStack.length - 1], '請再到設定裡改回來'));
+  return true;
+}
+async function saveDefLeads(){
+  if(!dflLoaded) return;
+  const changes = dflDiff(dflLoaded, dflReadInputs());
+  if(!changes.length){ closeDefLeadsModal(); toast('固定負責醫師班表沒有變更'); return; }
+  $('#dfl-save').disabled = true;
+  try{ if(await applyDefLeadChanges(changes)) closeDefLeadsModal(); }
+  finally{ $('#dfl-save').disabled = false; }
+}
+$('#dfl-grid').addEventListener('input', e => {
+  const inp = e.target.closest('input[data-k]');
+  if(!inp || !dflLoaded) return;
+  inp.classList.toggle('dfl-changed', inp.value.trim() !== dflLoaded[inp.dataset.k + '|' + inp.dataset.d + '|' + inp.dataset.s]);
+});
+$('#dfl-save').onclick = saveDefLeads;
+$('#dfl-cancel').onclick = closeDefLeadsModal;
 
 /* ================= 個人手術排程管理（月曆＋待排刀） ================= */
 let pending = [];              /* 待排手術（尚未決定日期） */
@@ -2663,6 +2900,7 @@ $('#pendModal').addEventListener('keydown', e => {
 let currentUser = null;   /* 已登入的員工編號 */
 let currentName = '';     /* 顯示姓名（沒設定時以員工編號代替） */
 let currentHome = 'hc';   /* 登入後預設進入的院區 */
+let currentLeadEditor = false;   /* 可修改固定負責醫師班表（users/{EMPID}.canEditDefaultLeads，管理者在「帳號權限」勾選） */
 let currentRole = 'editor';   /* 帳號權限：admin（管理者）／editor（可編輯，預設）／viewer（唯讀） */
 let userUnsub = null;         /* 監聽自己帳號文件（權限被改時即時生效） */
 
@@ -2675,6 +2913,8 @@ function isViewer(){ return mode === 'cloud' && !!currentUser && currentRole ===
 function isAdmin(){ return mode === 'cloud' && !!currentUser && currentRole === 'admin'; }
 /* 目前這個人能不能改資料（未登入或唯讀都不能） */
 function canEdit(){ return mode !== 'cloud' || (!!currentUser && currentRole !== 'viewer'); }
+/* 能不能修改固定負責醫師班表：需登入、非唯讀，且被管理者勾選（管理者本身也要勾） */
+function canEditDefaultLeads(){ return mode === 'cloud' && !!currentUser && currentRole !== 'viewer' && currentLeadEditor === true; }
 function denyEdit(){ toast('🔒 此帳號為唯讀，無法編輯排程'); }
 /* 會改資料的操作先過這關：未登入 → 開登入視窗；唯讀 → 提示並擋下 */
 function requireEdit(){
@@ -2717,7 +2957,7 @@ function updateUserBadge(){
 }
 /* 清掉登入狀態（登出、切換團隊、非雲端模式） */
 function clearUser(){
-  currentUser = null; currentName = ''; currentRole = 'editor';
+  currentUser = null; currentName = ''; currentRole = 'editor'; currentLeadEditor = false;
   if(userUnsub){ try{ userUnsub(); }catch(e){} userUnsub = null; }
   updateUserBadge();
 }
@@ -2730,6 +2970,7 @@ function ensureLogin(){
     currentUser = saved.empId; currentName = saved.name || '';
     currentHome = saved.home === 'bm' ? 'bm' : 'hc';
     currentRole = roleOf(saved);
+    currentLeadEditor = saved.leadEditor === true;
     updateUserBadge();
     watchMyUser();         /* 權限以雲端為準，可能在下一刻更新 */
     goHomeView();          /* 已記住帳號：直接進入預設院區＋今日 */
@@ -2739,11 +2980,12 @@ function ensureLogin(){
   $('#loginOverlay').classList.remove('hidden');
   setTimeout(() => $('#lg-id').focus(), 50);
 }
-function setUser(empId, name, home, role){
+function setUser(empId, name, home, role, leadEditor){
   currentUser = empId; currentName = name || '';
   if(home !== undefined) currentHome = home === 'bm' ? 'bm' : 'hc';
   if(role !== undefined) currentRole = roleOf({role});
-  try{ localStorage.setItem('cathlab-user', JSON.stringify({empId, name: currentName, home: currentHome, role: currentRole, team: cloud.key})); }catch(e){}
+  if(leadEditor !== undefined) currentLeadEditor = leadEditor === true;
+  try{ localStorage.setItem('cathlab-user', JSON.stringify({empId, name: currentName, home: currentHome, role: currentRole, leadEditor: currentLeadEditor, team: cloud.key})); }catch(e){}
   updateUserBadge();
   watchMyUser();
   $('#loginOverlay').classList.add('hidden');
@@ -2759,6 +3001,7 @@ function watchMyUser(){
     if(!s.exists() || currentUser !== me) return;
     const u = s.data() || {};
     const r = roleOf(u);
+    const couldLeads = canEditDefaultLeads(), roleChanged = r !== currentRole;
     if(r !== currentRole){
       const prev = currentRole;
       currentRole = r;
@@ -2784,6 +3027,21 @@ function watchMyUser(){
       if(!settingsOpen()) render();   /* 重畫：唯讀時負責醫師空格不再顯示「點此設定」 */
       toast('你的帳號權限已變更為「' + ROLE_LABEL[r] + '」');
     }
+    const le = u.canEditDefaultLeads === true;
+    if(le !== currentLeadEditor){
+      currentLeadEditor = le;
+      try{
+        const sv = JSON.parse(localStorage.getItem('cathlab-user') || 'null');
+        if(sv && sv.empId === me){ sv.leadEditor = le; localStorage.setItem('cathlab-user', JSON.stringify(sv)); }
+      }catch(e){}
+    }
+    const canLeads = canEditDefaultLeads();
+    if(canLeads !== couldLeads){   /* 依「實際能不能改」提示（唯讀帳號被勾選不會收到「可以修改」） */
+      if(roleChanged) toast('你的帳號權限已變更為「' + ROLE_LABEL[r] + '」' + (canLeads ? '，並可在「⚙ 設定」修改固定負責醫師班表' : ''));
+      else toast(canLeads ? '你現在可以在「⚙ 設定」修改固定負責醫師班表' : '你已不能修改固定負責醫師班表');
+    }
+    if(!canLeads) closeDefLeadsModal();   /* 權限被取消（或變唯讀）：收掉正在編輯的班表 */
+    if(settingsOpen()) $('#cloud-defleads').classList.toggle('hidden', !canLeads);
     if(typeof u.name === 'string' && u.name && u.name !== currentName){ currentName = u.name; updateUserBadge(); }
   }, e => { /* 讀不到自己的帳號時維持現狀 */ });
   cloud.unsubs.push(userUnsub);
@@ -2806,7 +3064,7 @@ async function loginSubmit(){
       if(u.algo !== 'pbkdf2'){   /* 舊雜湊格式透明升級（只寫密碼欄位，不動其他欄位） */
         try{ await fsM.setDoc(ref, await makePassRecord(u.mustChange ? id : pw), {merge: true}); }catch(e){}
       }
-      setUser(id, u.name || '', u.defaultSite, roleOf(u));
+      setUser(id, u.name || '', u.defaultSite, roleOf(u), u.canEditDefaultLeads === true);
       goHomeView();
       toast('👤 ' + whoLabel() + ' 已登入' + (roleOf(u) === 'viewer' ? '（唯讀帳號）' : ''));
       /* 只有還沒設定姓名時才跳設定視窗；仍用預設密碼者僅提醒，避免每次登入都被打斷 */
@@ -2825,7 +3083,7 @@ async function loginSubmit(){
         defaultSite: pre.defaultSite === 'bm' ? 'bm' : 'hc',
         createdAt: pre.createdAt || new Date().toISOString()}, await makePassRecord(id));
       await fsM.setDoc(ref, rec, {merge: true});   /* merge：預先設定的權限等欄位原樣保留 */
-      setUser(id, rec.name || '', rec.defaultSite, roleOf(pre));
+      setUser(id, rec.name || '', rec.defaultSite, roleOf(pre), pre.canEditDefaultLeads === true);
       goHomeView();
       cloudLog('建立帳號', {name: id});
       toast('👤 已建立帳號 ' + id);
@@ -3034,7 +3292,7 @@ function pushUndo(label, fn){
   undoStack.push({label, fn});
   if(undoStack.length > UNDO_MAX) undoStack.shift();
 }
-/* fn 回傳字串＝無法復原的原因（該筆會退回堆疊）；否則視為成功 */
+/* fn 回傳字串＝無法復原的原因（該筆會退回堆疊）；回傳 {msg}＝成功並顯示自訂訊息；其他視為成功 */
 async function doUndo(){
   if(isViewer()){ denyEdit(); return; }
   const e = undoStack.pop();
@@ -3047,7 +3305,7 @@ async function doUndo(){
     undoStack.push(e);
     toast('無法復原「' + e.label + '」：' + r);
   }else{
-    toast('已復原：' + e.label);
+    toast(r && typeof r === 'object' && r.msg ? r.msg : '已復原：' + e.label);
   }
 }
 
@@ -3697,21 +3955,46 @@ async function openRolesModal(){
     const {fsM, db, key} = cloud;
     const snap = await fsM.getDocs(fsM.collection(db, 'teams', key, 'users'));
     const users = [];
-    snap.forEach(d => { const u = d.data() || {}; users.push({id: d.id, name: u.name || '', role: roleOf(u)}); });
+    snap.forEach(d => { const u = d.data() || {}; users.push({id: d.id, name: u.name || '', role: roleOf(u), le: u.canEditDefaultLeads === true}); });
     users.sort((a, b) => a.id.localeCompare(b.id));
     if(!users.length){ $('#roles-list').innerHTML = '<div style="padding:12px;color:#888">尚無帳號</div>'; return; }
-    $('#roles-list').innerHTML = '<table class="roles-table"><thead><tr><th>員工編號</th><th>姓名</th><th>權限</th></tr></thead><tbody>'
+    $('#roles-list').innerHTML = '<table class="roles-table"><thead><tr><th>員工編號</th><th>姓名</th><th>權限</th><th>固定班表</th></tr></thead><tbody>'
       + users.map(u => {
         const self = u.id === currentUser;
         const opts = ['editor', 'viewer', 'admin']
           .map(r => `<option value="${r}"${r === u.role ? ' selected' : ''}>${ROLE_LABEL[r]}</option>`).join('');
         return `<tr data-id="${esc(u.id)}"><td>${esc(u.id)}${self ? ' <span class="me-sub">（自己）</span>' : ''}</td>`
           + `<td>${esc(u.name)}</td>`
-          + `<td class="role-${u.role}"><select class="role-sel" data-id="${esc(u.id)}"${self ? ' disabled title="不能更改自己的權限"' : ''}>${opts}</select></td></tr>`;
+          + `<td class="role-${u.role}"><select class="role-sel" data-id="${esc(u.id)}"${self ? ' disabled title="不能更改自己的權限"' : ''}>${opts}</select></td>`
+          + `<td><label class="le-chk"><input type="checkbox" class="le-sel" data-id="${esc(u.id)}"${u.le ? ' checked' : ''}>可修改</label></td></tr>`;
       }).join('') + '</tbody></table>';
   }catch(e){ $('#roles-list').innerHTML = '<div style="padding:12px;color:#c62828">讀取失敗：' + esc(e.message) + '</div>'; }
 }
+/* 管理者勾選「固定班表」：允許／取消某帳號修改固定負責醫師班表 */
+async function setLeadEditorFlag(id, on){
+  if(!isAdmin()) throw new Error('只有管理者可以設定帳號權限');
+  const {fsM, db, key} = cloud;
+  /* 交易：寫入前再確認自己仍是管理者 */
+  await fsM.runTransaction(db, async tx => {
+    const me = await tx.get(fsM.doc(db, 'teams', key, 'users', currentUser));
+    if(!me.exists() || roleOf(me.data()) !== 'admin') throw new Error('你已不是管理者，無法變更權限');
+    tx.update(fsM.doc(db, 'teams', key, 'users', id),
+      {canEditDefaultLeads: !!on, leadsBy: currentUser || '', leadsByName: whoLabel() || '', leadsAt: new Date().toISOString()});
+  });
+  cloudLog('權限', {name: id + (on ? ' 可修改固定班表' : ' 取消修改固定班表')});
+}
 $('#roles-list').addEventListener('change', async e => {
+  const chk = e.target.closest('input.le-sel');
+  if(chk){
+    if(!isAdmin()){ toast('只有管理者可以設定帳號權限'); $('#rolesModal').classList.add('hidden'); return; }
+    chk.disabled = true;
+    try{
+      await setLeadEditorFlag(chk.dataset.id, chk.checked);
+      toast((chk.checked ? '已允許 ' : '已取消 ') + chk.dataset.id + ' 修改固定負責醫師班表，對方畫面會立即生效');
+    }catch(err){ alert('設定失敗：' + err.message); openRolesModal(); }
+    finally{ chk.disabled = false; }
+    return;
+  }
   const sel = e.target.closest('select.role-sel');
   if(!sel) return;
   if(!isAdmin()){ toast('只有管理者可以設定帳號權限'); $('#rolesModal').classList.add('hidden'); return; }
@@ -3737,6 +4020,7 @@ $('#roles-list').addEventListener('change', async e => {
 });
 $('#roles-close').onclick = () => $('#rolesModal').classList.add('hidden');
 $('#cloud-roles').onclick = () => { $('#settingsModal').classList.add('hidden'); openRolesModal(); };
+$('#cloud-defleads').onclick = () => { $('#settingsModal').classList.add('hidden'); render(); openDefLeadsModal(); };
 $('#cloud-pw').onclick = () => { $('#settingsModal').classList.add('hidden'); openPwModal(false); };
 $('#cloud-logout').onclick = () => {
   if(!confirm('登出帳號？下次編輯排程前需重新登入。')) return;
@@ -3767,6 +4051,7 @@ document.addEventListener('keydown', e => {
     else if(!$('#meModal').classList.contains('hidden')) $('#meModal').classList.add('hidden');
     else if(!$('#pwModal').classList.contains('hidden')) $('#pwModal').classList.add('hidden');
     else if(!$('#rolesModal').classList.contains('hidden')) $('#rolesModal').classList.add('hidden');
+    else if(!$('#defLeadsModal').classList.contains('hidden')) closeDefLeadsModal();
     else if(!$('#logModal').classList.contains('hidden')) $('#logModal').classList.add('hidden');
     /* loginOverlay 不能用 Esc 關閉：雲端模式編輯前必須登入 */
   }
