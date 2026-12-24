@@ -1303,15 +1303,19 @@ function refreshSlotSelect(){
 function refreshSexSelect(){
   $('#f-sex').innerHTML = '<option value=""></option>' + (state.options.sex||['M','F']).map(v=>`<option>${esc(v)}</option>`).join('');
 }
-const MOBILE_SPAN_MAX = 8;   /* 手機選單最多 4 小時（8 格） */
+const MOBILE_SPAN_MAX = 8;       /* 手機選單最多 4 小時（8 格） */
+const MOBILE_SPAN_SKIP = [7];    /* 手機選單不列的長度：3.5 小時（7 格）。要加回來改成 [] 即可 */
 function refreshSpanSelect(keep){
   const hardMax = maxSpan($('#f-slot').value);
   const cur = keep ?? (+$('#f-span').value || 1);
-  /* 手機版選單最多 4 小時；若這筆原本就更長，保留原值避免誤縮 */
+  /* 手機版選單最多 4 小時、不列 3.5 小時；若這筆原本就更長（或原本就是 3.5 小時），保留原值避免誤改 */
   const isMobile = (typeof matchMedia === 'function') && matchMedia('(max-width:640px)').matches;
   const max = isMobile ? Math.min(hardMax, Math.max(MOBILE_SPAN_MAX, cur)) : hardMax;
-  $('#f-span').innerHTML = Array.from({length:max},(_,i)=>`<option value="${i+1}">${spanLabel(i+1)}</option>`).join('');
-  $('#f-span').value = Math.min(cur, max);
+  let list = Array.from({length:max}, (_, i) => i + 1);
+  if(isMobile) list = list.filter(n => n === cur || !MOBILE_SPAN_SKIP.includes(n));
+  $('#f-span').innerHTML = list.map(n => `<option value="${n}">${spanLabel(n)}</option>`).join('');
+  /* 選回原本的長度；放不下時取選單裡放得下的最長一項。值一定對得上某個選項，下拉不會變成空白 */
+  $('#f-span').value = list.filter(n => n <= cur).pop() || list[0];
 }
 
 let opStart = '', opEnd = '';   /* 編輯中的手術開始／結束時間戳（草稿） */
